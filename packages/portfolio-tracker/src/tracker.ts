@@ -1,6 +1,10 @@
 // src/tracker.ts
 import { putRecord, getRecord } from "./cachebadger.js";
 
+// Polyfill EventSource for Node.js (available in undici)
+const { EventSource: UndiciEventSource } = await import("undici");
+(globalThis as Record<string, unknown>).EventSource ??= UndiciEventSource;
+
 const CACHEBADGER_URL = process.env.CACHEBADGER_URL ?? "http://localhost:5050";
 
 export const HOLDINGS: Record<string, number> = { AAPL: 10, GOOGL: 5, MSFT: 20 };
