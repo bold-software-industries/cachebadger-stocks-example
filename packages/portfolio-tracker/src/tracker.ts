@@ -1,0 +1,82 @@
+// src/tracker.ts
+import { putRecord, getRecord } from "./cachebadger.js";
+
+const CACHEBADGER_URL = process.env.CACHEBADGER_URL ?? "http://localhost:5050";
+
+export const HOLDINGS: Record<string, number> = { AAPL: 10, GOOGL: 5, MSFT: 20 };
+
+export interface Position {
+  ticker: string;
+  shares: number;
+  price: number;
+  value: number;
+}
+
+export interface PortfolioValue {
+  total: number;
+  currency: string;
+  computed_at: string;
+  positions: Position[];
+}
+
+export function computePortfolioValue(prices: Record<string, number>): PortfolioValue {
+  const positions: Position[] = [];
+  let total = 0;
+
+  for (const [ticker, shares] of Object.entries(HOLDINGS)) {
+    const price = prices[ticker] ?? 0;
+    const value = parseFloat((shares * price).toFixed(2));
+    positions.push({ ticker, shares, price, value });
+    total += value;
+  }
+
+  return {
+    total: parseFloat(total.toFixed(2)),
+    currency: "USD",
+    computed_at: new Date().toISOString(),
+    positions,
+  };
+}
+
+async function fetchCurrentPrices(): Promise<Record<string, number>> {
+  const prices: Record<string, number> = {};
+  for (const ticker of Object.keys(HOLDINGS)) {
+    const record = await getRecord(`default/stocks/prices/${ticker}`);
+    const price = record?.content?.price;
+    if (typeof price === "number") prices[ticker] = price;
+  }
+  return prices;
+}
+
+export function startTracker(): void {
+  const es = new EventSource(`${CACHEBADGER_URL}/subscribe?path=default/stocks/prices/*`);
+
+  es.onmessage = async (event: MessageEvent) => {
+    let data: { action?: string };
+    try {
+      data = JSON.parse(event.data as string);
+    } catch {
+      return;
+    }
+    if (data.action !== "put") return;
+
+    try {
+      const prices = await fetchCurrentPrices();
+      const value = computePortfolioValue(prices);
+      await putRecord(
+        "default/portfolio/value",
+        value as unknown as Record<string, unknown>,
+        "portfolio_value",
+        `Portfolio: $${value.total} (${value.positions.length} positions)`
+      );
+    } catch (err) {
+      console.error("[tracker] Failed to compute/store portfolio value:", err);
+    }
+  };
+
+  es.onerror = () => {
+    console.error("[tracker] SSE connection error — will reconnect automatically");
+  };
+
+  console.error("[tracker] Subscribed to CacheBadger price changes");
+}
