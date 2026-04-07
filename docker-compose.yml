@@ -6,6 +6,7 @@ services:
       - "5050:5050"
     volumes:
       - cachebadger_data:/data
+    restart: unless-stopped
 
   chart-app:
     build:
@@ -16,6 +17,7 @@ services:
       - CACHEBADGER_URL=http://cachebadger:5050
     depends_on:
       - cachebadger
+    restart: unless-stopped
 
 volumes:
   cachebadger_data:
