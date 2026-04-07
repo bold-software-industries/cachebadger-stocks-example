@@ -79,6 +79,18 @@ describe("getRecord", () => {
     const result = await getRecord("default/stocks/prices/AAPL");
     expect(result).toBeNull();
   });
+
+  it("throws on non-404 error", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => "Internal server error",
+    } as Response);
+
+    await expect(getRecord("default/stocks/prices/AAPL")).rejects.toThrow(
+      "CacheBadger GET default/stocks/prices/AAPL failed: 500"
+    );
+  });
 });
 
 describe("listRecords", () => {

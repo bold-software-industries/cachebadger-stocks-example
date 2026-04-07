@@ -37,12 +37,12 @@ export async function putRecord(
 export async function getRecord(path: string): Promise<StoreRecord | null> {
   const res = await fetch(`${BASE_URL}/records/${path}`);
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`CacheBadger GET ${path} failed: ${res.status}`);
+  if (!res.ok) throw new Error(`CacheBadger GET ${path} failed: ${res.status} ${await res.text()}`);
   return res.json() as Promise<StoreRecord>;
 }
 
 export async function listRecords(pathPrefix: string): Promise<StoreRecord[]> {
   const res = await fetch(`${BASE_URL}/records/${pathPrefix}?prefix=true`);
-  if (!res.ok) throw new Error(`CacheBadger LIST ${pathPrefix} failed: ${res.status}`);
+  if (!res.ok) throw new Error(`CacheBadger LIST ${pathPrefix} failed: ${res.status} ${await res.text()}`);
   return res.json() as Promise<StoreRecord[]>;
 }
