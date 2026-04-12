@@ -2,8 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { getRecord } from "./cachebadger.js";
-import { HOLDINGS } from "./tracker.js";
-import type { PortfolioValue } from "./tracker.js";
+import { HOLDINGS, type PortfolioValue } from "./tracker.js";
 
 const server = new McpServer({ name: "portfolio-tracker", version: "1.0.0" });
 
