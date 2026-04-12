@@ -1,0 +1,21 @@
+// src/cachebadger.ts — read-only subset (chart-app only reads)
+const BASE_URL = process.env.CACHEBADGER_URL ?? "http://localhost:5050";
+
+export interface StoreRecord {
+  uri: string;
+  content: Record<string, unknown> | null;
+  metadata: {
+    type: string;
+    content_summary: string;
+    created_at: string;
+    updated_at: string;
+    ttl: number | null;
+    blob_ref: string | null;
+  };
+}
+
+export async function listRecords(pathPrefix: string): Promise<StoreRecord[]> {
+  const res = await fetch(`${BASE_URL}/records/${pathPrefix}?prefix=true`);
+  if (!res.ok) throw new Error(`CacheBadger LIST ${pathPrefix} failed: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<StoreRecord[]>;
+}
