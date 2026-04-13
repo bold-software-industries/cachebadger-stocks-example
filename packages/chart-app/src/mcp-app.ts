@@ -13,13 +13,17 @@ const emptyEl = document.getElementById("empty") as HTMLParagraphElement;
 const selectEl = document.getElementById("ticker") as HTMLSelectElement;
 
 let chart: Chart | null = null;
-let currentTicker = "AAPL";
 
 const app = new App({ name: "Price Chart App", version: "1.0.0" });
 app.connect();
 
 function renderChart(data: ToolResult): void {
   const { ticker, dataPoints } = data;
+
+  if (!Array.isArray(dataPoints)) {
+    statusEl.textContent = "Invalid data received";
+    return;
+  }
 
   if (dataPoints.length === 0) {
     canvas.hidden = true;
@@ -61,7 +65,7 @@ function renderChart(data: ToolResult): void {
   });
 
   const latest = values[values.length - 1];
-  statusEl.textContent = `${ticker}: $${latest} (${dataPoints.length} data points)`;
+  statusEl.textContent = `${ticker}: $${latest.toFixed(2)} (${dataPoints.length} data points)`;
 }
 
 app.ontoolresult = (result) => {
@@ -75,12 +79,11 @@ app.ontoolresult = (result) => {
 };
 
 selectEl.addEventListener("change", async () => {
-  currentTicker = selectEl.value;
   statusEl.textContent = "Loading…";
   try {
     const result = await app.callServerTool({
       name: "get_price_chart",
-      arguments: { ticker: currentTicker },
+      arguments: { ticker: selectEl.value },
     });
     const text = result.content?.find((c: { type: string }) => c.type === "text") as { text: string } | undefined;
     if (text) renderChart(JSON.parse(text.text) as ToolResult);
