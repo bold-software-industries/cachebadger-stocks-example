@@ -1,0 +1,78 @@
+// server.ts
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import {
+  registerAppTool,
+  registerAppResource,
+  RESOURCE_MIME_TYPE,
+} from "@modelcontextprotocol/ext-apps/server";
+import cors from "cors";
+import express from "express";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import { listRecords } from "./src/cachebadger.js";
+
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
+const resourceUri = "ui://price-chart/app.html";
+
+const server = new McpServer({ name: "chart-app", version: "1.0.0" });
+
+registerAppTool(
+  server,
+  "get_price_chart",
+  {
+    title: "Get Price Chart",
+    description: "Returns an interactive line chart of historical prices for a stock ticker. Supported tickers: AAPL, GOOGL, MSFT.",
+    inputSchema: { ticker: z.enum(["AAPL", "GOOGL", "MSFT"]) },
+    _meta: { ui: { resourceUri } },
+  },
+  async ({ ticker }: { ticker: "AAPL" | "GOOGL" | "MSFT" }) => {
+    const records = await listRecords(`default/stocks/history/${ticker}`);
+    const dataPoints = records
+      .filter((r) => r.content?.price !== undefined)
+      .map((r) => ({
+        timestamp: r.metadata.updated_at,
+        price: r.content!.price as number,
+      }))
+      .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+
+    return {
+      content: [{ type: "text" as const, text: JSON.stringify({ ticker, dataPoints }) }],
+    };
+  }
+);
+
+registerAppResource(
+  server,
+  resourceUri,
+  "Price Chart UI",
+  { mimeType: RESOURCE_MIME_TYPE },
+  async () => {
+    const html = await fs.readFile(
+      path.join(import.meta.dirname, "dist", "mcp-app.html"),
+      "utf-8"
+    );
+    return {
+      contents: [{ uri: resourceUri, mimeType: RESOURCE_MIME_TYPE, text: html }],
+    };
+  }
+);
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.post("/mcp", async (req, res) => {
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  res.on("close", () => transport.close());
+  await server.connect(transport);
+  await transport.handleRequest(req, res, req.body);
+});
+
+app.listen(PORT, () => {
+  console.log(`chart-app listening on http://localhost:${PORT}/mcp`);
+});
