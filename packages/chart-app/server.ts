@@ -3,7 +3,6 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import {
   registerAppTool,
-  registerAppResource,
   RESOURCE_MIME_TYPE,
 } from "@modelcontextprotocol/ext-apps/server";
 import cors from "cors";
@@ -44,10 +43,11 @@ function createServer(): McpServer {
     }
   );
 
-  registerAppResource(
-    server,
-    resourceUri,
+  // Use server.resource() directly — registerAppResource swaps (name, uri) args,
+  // causing the resource to be stored at "Price Chart UI" instead of the uri key.
+  server.resource(
     "Price Chart UI",
+    resourceUri,
     { mimeType: RESOURCE_MIME_TYPE },
     async () => {
       const html = await fs.readFile(
