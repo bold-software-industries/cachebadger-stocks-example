@@ -6,6 +6,7 @@ services:
     volumes:
       - ./src:/app/src
       - ./mcp-app.html:/app/mcp-app.html
+      - ./portfolio-app.html:/app/portfolio-app.html
       - ./vite.config.ts:/app/vite.config.ts
       - ./tsconfig.json:/app/tsconfig.json
       - ./dist:/app/dist

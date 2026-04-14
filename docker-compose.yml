@@ -15,6 +15,7 @@ services:
       - "3001:3001"
     environment:
       - CACHEBADGER_URL=http://cachebadger:5050
+      - CACHEBADGER_BROWSER_URL=http://localhost:5050
     depends_on:
       - cachebadger
     restart: unless-stopped
