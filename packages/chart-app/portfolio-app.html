@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Portfolio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; margin: 16px; background: #fff; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 18px; }
+    .indicator { font-size: 12px; color: #9ca3af; }
+    .indicator.live { color: #16a34a; }
+    .indicator.reconnecting { color: #9ca3af; }
+    .layout { display: flex; gap: 24px; align-items: flex-start; }
+    .chart-col { flex: 0 0 200px; }
+    .chart-wrap { position: relative; width: 200px; height: 200px; }
+    .chart-wrap canvas { display: block; }
+    .chart-center {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center; pointer-events: none;
+    }
+    .total-value { font-size: 15px; font-weight: 700; }
+    .total-currency { font-size: 11px; color: #6b7280; }
+    .timestamp { font-size: 11px; color: #9ca3af; margin-top: 8px; text-align: center; }
+    .table-col { flex: 1; min-width: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-weight: 600; padding: 4px 8px; border-bottom: 1px solid #e5e7eb; }
+    td { padding: 4px 8px; }
+    tr:hover td { background: #f9fafb; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .empty { color: #9ca3af; font-style: italic; margin-top: 8px; }
+    @keyframes flash { 0%, 100% { background: transparent; } 50% { background: #fef08a; } }
+    .flash { animation: flash 200ms ease-in-out; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>Portfolio</h2>
+    <span class="indicator" id="indicator">connecting…</span>
+  </div>
+  <div class="empty" id="empty" hidden>
+    No portfolio value computed yet. Fetch stock prices first.
+  </div>
+  <div id="content" hidden>
+    <div class="layout">
+      <div class="chart-col">
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+          <div class="chart-center">
+            <div class="total-value" id="total">–</div>
+            <div class="total-currency">USD</div>
+          </div>
+        </div>
+        <div class="timestamp" id="timestamp"></div>
+      </div>
+      <div class="table-col">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th class="num">Shares</th>
+              <th class="num">Price</th>
+              <th class="num">Value</th>
+              <th class="num">%</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/portfolio-app.ts"></script>
+</body>
+</html>
