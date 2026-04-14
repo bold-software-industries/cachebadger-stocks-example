@@ -19,3 +19,10 @@ export async function listRecords(pathPrefix: string): Promise<StoreRecord[]> {
   if (!res.ok) throw new Error(`CacheBadger LIST ${pathPrefix} failed: ${res.status} ${await res.text()}`);
   return res.json() as Promise<StoreRecord[]>;
 }
+
+export async function getRecord(path: string): Promise<StoreRecord | null> {
+  const res = await fetch(`${BASE_URL}/records/${path}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`CacheBadger GET ${path} failed: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<StoreRecord>;
+}
