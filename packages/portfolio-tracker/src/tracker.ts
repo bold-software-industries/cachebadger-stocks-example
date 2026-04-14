@@ -72,6 +72,8 @@ export async function loadHoldings(): Promise<void> {
   const record = await getRecord("default/portfolio/holdings");
   if (record?.content && isValidHoldings(record.content)) {
     setHoldings(record.content);
+  } else if (record?.content) {
+    console.error("[tracker] Ignoring malformed holdings record from CacheBadger — keeping defaults");
   } else if (!record) {
     await putRecord(
       "default/portfolio/holdings",
