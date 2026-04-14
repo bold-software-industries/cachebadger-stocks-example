@@ -16,48 +16,52 @@ import { listRecords } from "./src/cachebadger.js";
 const PORT = parseInt(process.env.PORT ?? "", 10) || 3001;
 const resourceUri = "ui://price-chart/app.html";
 
-const server = new McpServer({ name: "chart-app", version: "1.0.0" });
+function createServer(): McpServer {
+  const server = new McpServer({ name: "chart-app", version: "1.0.0" });
 
-registerAppTool(
-  server,
-  "get_price_chart",
-  {
-    title: "Get Price Chart",
-    description: "Returns an interactive line chart of historical prices for a stock ticker. Supported tickers: AAPL, GOOGL, MSFT.",
-    inputSchema: { ticker: z.enum(["AAPL", "GOOGL", "MSFT"]) },
-    _meta: { ui: { resourceUri } },
-  },
-  async ({ ticker }: { ticker: "AAPL" | "GOOGL" | "MSFT" }) => {
-    const records = await listRecords(`default/stocks/history/${ticker}`);
-    const dataPoints = records
-      .filter((r) => r.content?.price !== undefined)
-      .map((r) => ({
-        timestamp: r.metadata.updated_at,
-        price: r.content!.price as number,
-      }))
-      .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  registerAppTool(
+    server,
+    "get_price_chart",
+    {
+      title: "Get Price Chart",
+      description: "Returns an interactive line chart of historical prices for a stock ticker. Supported tickers: AAPL, GOOGL, MSFT.",
+      inputSchema: { ticker: z.enum(["AAPL", "GOOGL", "MSFT"]) },
+      _meta: { ui: { resourceUri } },
+    },
+    async ({ ticker }: { ticker: "AAPL" | "GOOGL" | "MSFT" }) => {
+      const records = await listRecords(`default/stocks/history/${ticker}`);
+      const dataPoints = records
+        .filter((r) => r.content?.price !== undefined)
+        .map((r) => ({
+          timestamp: r.metadata.updated_at,
+          price: r.content!.price as number,
+        }))
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
-    return {
-      content: [{ type: "text" as const, text: JSON.stringify({ ticker, dataPoints }) }],
-    };
-  }
-);
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify({ ticker, dataPoints }) }],
+      };
+    }
+  );
 
-registerAppResource(
-  server,
-  resourceUri,
-  "Price Chart UI",
-  { mimeType: RESOURCE_MIME_TYPE },
-  async () => {
-    const html = await fs.readFile(
-      path.join(import.meta.dirname, "dist", "mcp-app.html"),
-      "utf-8"
-    );
-    return {
-      contents: [{ uri: resourceUri, mimeType: RESOURCE_MIME_TYPE, text: html }],
-    };
-  }
-);
+  registerAppResource(
+    server,
+    resourceUri,
+    "Price Chart UI",
+    { mimeType: RESOURCE_MIME_TYPE },
+    async () => {
+      const html = await fs.readFile(
+        path.join(import.meta.dirname, "dist", "mcp-app.html"),
+        "utf-8"
+      );
+      return {
+        contents: [{ uri: resourceUri, mimeType: RESOURCE_MIME_TYPE, text: html }],
+      };
+    }
+  );
+
+  return server;
+}
 
 const app = express();
 app.use(cors());
@@ -65,6 +69,7 @@ app.use(express.json());
 
 app.post("/mcp", async (req, res) => {
   try {
+    const server = createServer();
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
