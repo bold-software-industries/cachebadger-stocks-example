@@ -80,6 +80,8 @@ server.tool(
       `Portfolio: $${value.total} (${value.positions.length} positions)`
     );
 
+    const missingPriceTickers = Object.keys(holdings).filter((t) => !(t in prices));
+
     const lines = [
       "Holdings updated.",
       "",
@@ -91,6 +93,12 @@ server.tool(
       "Positions:",
       ...value.positions.map((p) => `  ${p.ticker}: ${p.shares} shares × $${p.price} = $${p.value}`),
     ];
+
+    if (missingPriceTickers.length > 0) {
+      lines.push("");
+      lines.push(`Note: no price data for ${missingPriceTickers.join(", ")} — counted as $0. Call fetch_prices to update.`);
+    }
+
     return { content: [{ type: "text" as const, text: lines.join("\n") }] };
   }
 );
