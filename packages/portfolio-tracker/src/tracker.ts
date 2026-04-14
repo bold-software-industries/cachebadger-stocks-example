@@ -67,7 +67,7 @@ async function fetchCurrentPrices(): Promise<Record<string, number>> {
 export async function loadHoldings(): Promise<void> {
   const record = await getRecord("default/portfolio/holdings");
   if (record?.content) {
-    holdings = record.content as Record<string, number>;
+    setHoldings(record.content as Record<string, number>);
   } else {
     await putRecord(
       "default/portfolio/holdings",
