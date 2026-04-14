@@ -37,7 +37,6 @@ const currencyEl = document.getElementById("currency") as HTMLDivElement;
 
 let chart: Chart | null = null;
 let computedAt: string | null = null;
-let cacheBadgerUrl = "http://localhost:5050";
 let subscriptionStarted = false;
 
 // Refresh "Updated Xs ago" every second
@@ -142,55 +141,32 @@ function render(value: PortfolioValue): void {
   contentEl.hidden = false;
 }
 
-async function fetchAndRender(): Promise<void> {
-  try {
-    const res = await fetch(`${cacheBadgerUrl}/records/default/portfolio/value`);
-    if (res.status === 404) {
-      emptyEl.hidden = false;
-      contentEl.hidden = true;
-      return;
-    }
-    if (!res.ok) {
-      console.warn("[portfolio-app] fetch failed:", res.status);
-      return;
-    }
-    const record = (await res.json()) as { content: unknown };
-    if (isValidPortfolioValue(record.content)) {
-      render(record.content);
-    } else {
-      console.warn("[portfolio-app] malformed portfolio record", record);
-      emptyEl.hidden = false;
-      contentEl.hidden = true;
-    }
-  } catch (err) {
-    console.warn("[portfolio-app] fetch error:", err);
-  }
-}
-
-function startSubscription(): void {
+function startPolling(): void {
   if (subscriptionStarted) return;
   subscriptionStarted = true;
-  const es = new EventSource(`${cacheBadgerUrl}/subscribe?path=default/portfolio/value`);
 
-  es.onopen = () => {
-    indicatorEl.textContent = "● live";
-    indicatorEl.className = "indicator live";
-  };
+  indicatorEl.textContent = "● live";
+  indicatorEl.className = "indicator live";
 
-  es.onmessage = (event: MessageEvent) => {
-    let data: { action?: string };
+  setInterval(async () => {
     try {
-      data = JSON.parse(event.data as string) as { action?: string };
+      const result = await app.callServerTool({ name: "get_portfolio", arguments: {} });
+      const text = result.content?.find(
+        (c: { type: string }) => c.type === "text"
+      ) as { text: string } | undefined;
+      if (!text) return;
+      const payload = JSON.parse(text.text) as ToolPayload;
+      if (payload.initialValue && isValidPortfolioValue(payload.initialValue)) {
+        render(payload.initialValue);
+      } else {
+        emptyEl.hidden = false;
+        contentEl.hidden = true;
+      }
     } catch {
-      return;
+      indicatorEl.textContent = "● reconnecting";
+      indicatorEl.className = "indicator reconnecting";
     }
-    if (data.action === "put") void fetchAndRender();
-  };
-
-  es.onerror = () => {
-    indicatorEl.textContent = "● reconnecting";
-    indicatorEl.className = "indicator reconnecting";
-  };
+  }, 3000);
 }
 
 const app = new App({ name: "Portfolio App", version: "1.0.0" });
@@ -203,13 +179,12 @@ app.ontoolresult = (result) => {
   if (!text) return;
   try {
     const payload = JSON.parse(text.text) as ToolPayload;
-    cacheBadgerUrl = payload.cacheBadgerUrl;
     if (payload.initialValue && isValidPortfolioValue(payload.initialValue)) {
       render(payload.initialValue);
     } else {
       emptyEl.hidden = false;
     }
-    startSubscription();
+    startPolling();
   } catch {
     console.warn("[portfolio-app] failed to parse tool result");
   }
