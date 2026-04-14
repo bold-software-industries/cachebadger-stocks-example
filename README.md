@@ -2,17 +2,18 @@
 
 A three-server MCP demo showing [CacheBadger](../cachebadger) as a shared data layer.
 
-**What it demonstrates:** MCP servers pass references through CacheBadger instead of raw data through the agent's context window. The portfolio tracker reacts to price changes autonomously via SSE — the agent never sees the raw price arrays.
+**What it demonstrates:** MCP servers pass references through CacheBadger instead of raw data through the agent's context window. The portfolio tracker reacts to price changes autonomously via SSE — the agent never sees the raw price arrays. The portfolio UI is itself a CacheBadger subscriber: when holdings change via `set_holdings`, the browser panel updates automatically without any extra tool call.
 
 ## Architecture
 
 ```
 Agent ──stdio──► stock-server       (writes prices to CacheBadger)
-      ──stdio──► portfolio-tracker  (reads portfolio value from CacheBadger)
-      ──http───► chart-app          (renders price history chart)
+      ──stdio──► portfolio-tracker  (reads/writes portfolio via CacheBadger)
+      ──http───► chart-app          (renders price chart + portfolio UI)
                                             │
                            CacheBadger ◄────┘ (port 5050)
                            (SSE) ────────► portfolio-tracker background loop
+                           (SSE) ────────► portfolio browser UI (live updates)
 ```
 
 ## Prerequisites
@@ -80,18 +81,32 @@ Add the following to your MCP client configuration (e.g., Claude Desktop's `clau
 
 Start a new chat and use the prompt from [`prompt.md`](./prompt.md).
 
+## MCP tools
+
+| Server | Tool | What it does |
+|--------|------|-------------|
+| stock-server | `fetch_prices` | Fetches live prices for AAPL, GOOGL, MSFT and writes them to CacheBadger |
+| portfolio-tracker | `get_portfolio_value` | Returns current portfolio total and position breakdown |
+| portfolio-tracker | `get_holdings` | Returns current holdings with last known prices |
+| portfolio-tracker | `set_holdings` | Replaces holdings map; immediately recomputes portfolio value |
+| chart-app | `get_price_chart` | Opens an interactive line chart of price history for a ticker |
+| chart-app | `get_portfolio` | Opens a live portfolio panel (doughnut chart + table); auto-updates via CacheBadger SSE |
+
 ## CacheBadger URIs used
 
 | URI | Content | Written by |
 |-----|---------|------------|
-| `mstore://default/stocks/prices/{TICKER}` | `{ price, currency }` | stock-server |
-| `mstore://default/stocks/history/{TICKER}/{timestamp}` | `{ price, currency }` | stock-server |
-| `mstore://default/portfolio/value` | `{ total, currency, positions, computed_at }` | portfolio-tracker |
+| `default/stocks/prices/{TICKER}` | `{ price, currency }` | stock-server |
+| `default/stocks/history/{TICKER}/{timestamp}` | `{ price, currency }` | stock-server |
+| `default/portfolio/holdings` | `{ TICKER: shares, … }` | portfolio-tracker (`set_holdings`) |
+| `default/portfolio/value` | `{ total, currency, positions, computed_at }` | portfolio-tracker |
 
-## Hardcoded portfolio
+## Default portfolio
 
 | Ticker | Shares |
 |--------|--------|
 | AAPL   | 10     |
 | GOOGL  | 5      |
 | MSFT   | 20     |
+
+Change it at any time with `set_holdings` on the portfolio-tracker. The portfolio UI panel updates automatically.
