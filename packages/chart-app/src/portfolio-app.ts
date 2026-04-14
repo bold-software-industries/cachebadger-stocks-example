@@ -33,10 +33,12 @@ const totalEl = document.getElementById("total") as HTMLDivElement;
 const timestampEl = document.getElementById("timestamp") as HTMLDivElement;
 const rowsEl = document.getElementById("rows") as HTMLTableSectionElement;
 const canvas = document.getElementById("chart") as HTMLCanvasElement;
+const currencyEl = document.getElementById("currency") as HTMLDivElement;
 
 let chart: Chart | null = null;
 let computedAt: string | null = null;
 let cacheBadgerUrl = "http://localhost:5050";
+let subscriptionStarted = false;
 
 // Refresh "Updated Xs ago" every second
 setInterval(() => {
@@ -84,6 +86,7 @@ function render(value: PortfolioValue): void {
     flash();
   }
   totalEl.textContent = newTotal;
+  currencyEl.textContent = value.currency;
 
   // Position table
   rowsEl.innerHTML = "";
@@ -165,6 +168,8 @@ async function fetchAndRender(): Promise<void> {
 }
 
 function startSubscription(): void {
+  if (subscriptionStarted) return;
+  subscriptionStarted = true;
   const es = new EventSource(`${cacheBadgerUrl}/subscribe?path=default/portfolio/value`);
 
   es.onopen = () => {
