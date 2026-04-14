@@ -1,10 +1,6 @@
 // src/tracker.ts
 import { putRecord, getRecord } from "./cachebadger.js";
 
-// Polyfill EventSource for Node.js (available in undici)
-const { EventSource: UndiciEventSource } = await import("undici");
-(globalThis as Record<string, unknown>).EventSource ??= UndiciEventSource;
-
 const CACHEBADGER_URL = process.env.CACHEBADGER_URL ?? "http://localhost:5050";
 
 const DEFAULT_HOLDINGS: Record<string, number> = { AAPL: 10, GOOGL: 5, MSFT: 20 };
@@ -64,11 +60,19 @@ async function fetchCurrentPrices(): Promise<Record<string, number>> {
   return prices;
 }
 
+function isValidHoldings(v: unknown): v is Record<string, number> {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    Object.values(v as Record<string, unknown>).every((x) => typeof x === "number")
+  );
+}
+
 export async function loadHoldings(): Promise<void> {
   const record = await getRecord("default/portfolio/holdings");
-  if (record?.content) {
-    setHoldings(record.content as Record<string, number>);
-  } else {
+  if (record?.content && isValidHoldings(record.content)) {
+    setHoldings(record.content);
+  } else if (!record) {
     await putRecord(
       "default/portfolio/holdings",
       holdings,
@@ -79,6 +83,10 @@ export async function loadHoldings(): Promise<void> {
 }
 
 export async function startTracker(): Promise<void> {
+  // Polyfill EventSource for Node.js (available in undici)
+  const { EventSource: UndiciEventSource } = await import("undici");
+  (globalThis as Record<string, unknown>).EventSource ??= UndiciEventSource;
+
   await loadHoldings();
 
   const es = new EventSource(`${CACHEBADGER_URL}/subscribe?path=default/stocks/prices/*`);
