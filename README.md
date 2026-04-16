@@ -4,6 +4,8 @@ A three-server MCP demo showing [CacheBadger](../cachebadger) as a shared data l
 
 **What it demonstrates:** MCP servers pass references through CacheBadger instead of raw data through the agent's context window. The portfolio tracker reacts to price changes autonomously via SSE — the agent never sees the raw price arrays. The portfolio UI panel is itself a CacheBadger subscriber: it updates live in the browser whenever prices or holdings change, without any extra tool call from the agent.
 
+![Demo in MCPJam](assets/demo.png)
+
 ## Architecture
 
 ```
