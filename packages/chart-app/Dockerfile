@@ -2,9 +2,9 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package.json ./
 RUN npm install
-COPY tsconfig.json vite.config.ts mcp-app.html portfolio-app.html ./
+COPY tsconfig.json vite.config.ts portfolio-app.html ./
 COPY src ./src
-RUN INPUT=mcp-app.html npx vite build && INPUT=portfolio-app.html npx vite build
+RUN INPUT=portfolio-app.html npx vite build
 
 FROM node:22-alpine
 WORKDIR /app

@@ -5,33 +5,47 @@
   <title>Portfolio</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: sans-serif; margin: 16px; background: #fff; }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    h2 { margin: 0; font-size: 18px; }
-    .indicator { font-size: 12px; color: #9ca3af; }
+    body { font-family: sans-serif; margin: 0; padding: 16px; background: #fff; color: #111827; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 17px; font-weight: 600; }
+    .indicator { font-size: 11px; color: #9ca3af; }
     .indicator.live { color: #16a34a; }
-    .indicator.reconnecting { color: #9ca3af; }
-    .layout { display: flex; gap: 24px; align-items: flex-start; }
-    .chart-col { flex: 0 0 200px; }
-    .chart-wrap { position: relative; width: 200px; height: 200px; }
+    .indicator.reconnecting { color: #f59e0b; }
+
+    .layout { display: flex; gap: 20px; align-items: flex-start; }
+
+    /* Chart column — width is controlled here; Chart.js fills it at 1:1 aspect ratio */
+    .chart-col { flex: 0 0 clamp(120px, 28%, 180px); }
+    .chart-wrap { position: relative; }
     .chart-wrap canvas { display: block; }
+    /* Overlay uses inset+flex so it's always centered regardless of canvas size */
     .chart-center {
-      position: absolute; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center; pointer-events: none;
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
     }
-    .total-value { font-size: 15px; font-weight: 700; }
-    .total-currency { font-size: 11px; color: #6b7280; }
-    .timestamp { font-size: 11px; color: #9ca3af; margin-top: 8px; text-align: center; }
+    .total-value { font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+    .total-currency { font-size: 10px; color: #6b7280; margin-top: 2px; }
+    .timestamp { font-size: 10px; color: #9ca3af; margin-top: 6px; text-align: center; }
+
+    /* Table column */
     .table-col { flex: 1; min-width: 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; font-weight: 600; padding: 4px 8px; border-bottom: 1px solid #e5e7eb; }
-    td { padding: 4px 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      text-align: left; font-weight: 600; font-size: 10px; letter-spacing: 0.05em;
+      text-transform: uppercase; color: #6b7280;
+      padding: 0 6px 6px; border-bottom: 1px solid #e5e7eb;
+    }
+    td { padding: 5px 6px; vertical-align: middle; }
+    tr + tr td { border-top: 1px solid #f3f4f6; }
     tr:hover td { background: #f9fafb; }
+    .ticker-cell { display: flex; align-items: center; gap: 6px; }
+    .swatch { flex-shrink: 0; width: 8px; height: 8px; border-radius: 2px; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .empty { color: #9ca3af; font-style: italic; margin-top: 8px; }
-    @keyframes flash { 0%, 100% { background: transparent; } 50% { background: #fef08a; } }
-    .flash { animation: flash 200ms ease-in-out; }
+
+    .empty { color: #9ca3af; font-style: italic; }
+    @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .flash { animation: flash 300ms ease-in-out; }
   </style>
 </head>
 <body>

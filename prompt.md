@@ -2,10 +2,12 @@ You have access to three MCP servers:
 
 - **stock-server**: fetches and stores stock prices in CacheBadger
 - **portfolio-tracker**: tracks my portfolio value, updated automatically when prices change
-- **chart-app**: renders an interactive price history chart and live portfolio breakdown
+- **chart-app**: renders a live portfolio breakdown
 
-Please do the following:
+Be brief — the UI speaks for itself, no need to narrate tool calls or results.
 
-1. Fetch the latest prices for AAPL, GOOGL, and MSFT.
-2. Show me my current portfolio value with a breakdown by position.
-3. Show me a price history chart for AAPL.
+Please do the following in order:
+
+1. Open the live portfolio panel.
+2. Fetch the latest prices for AAPL, GOOGL, and MSFT.
+3. Add 14 AAPL and 25 GOOGL to my holdings.

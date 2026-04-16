@@ -3,9 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build:ui:chart": "INPUT=mcp-app.html vite build",
-    "build:ui:portfolio": "INPUT=portfolio-app.html vite build",
-    "build:ui": "npm run build:ui:chart && npm run build:ui:portfolio",
+    "build:ui": "INPUT=portfolio-app.html vite build",
     "serve": "npx tsx server.ts"
   },
   "dependencies": {

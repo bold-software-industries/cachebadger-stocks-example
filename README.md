@@ -2,14 +2,14 @@
 
 A three-server MCP demo showing [CacheBadger](../cachebadger) as a shared data layer.
 
-**What it demonstrates:** MCP servers pass references through CacheBadger instead of raw data through the agent's context window. The portfolio tracker reacts to price changes autonomously via SSE — the agent never sees the raw price arrays. The portfolio UI is itself a CacheBadger subscriber: when holdings change via `set_holdings`, the browser panel updates automatically without any extra tool call.
+**What it demonstrates:** MCP servers pass references through CacheBadger instead of raw data through the agent's context window. The portfolio tracker reacts to price changes autonomously via SSE — the agent never sees the raw price arrays. The portfolio UI panel is itself a CacheBadger subscriber: it updates live in the browser whenever prices or holdings change, without any extra tool call from the agent.
 
 ## Architecture
 
 ```
 Agent ──stdio──► stock-server       (writes prices to CacheBadger)
       ──stdio──► portfolio-tracker  (reads/writes portfolio via CacheBadger)
-      ──http───► chart-app          (renders price chart + portfolio UI)
+      ──http───► chart-app          (renders live portfolio UI)
                                             │
                            CacheBadger ◄────┘ (port 5050)
                            (SSE) ────────► portfolio-tracker background loop
@@ -89,7 +89,6 @@ Start a new chat and use the prompt from [`prompt.md`](./prompt.md).
 | portfolio-tracker | `get_portfolio_value` | Returns current portfolio total and position breakdown |
 | portfolio-tracker | `get_holdings` | Returns current holdings with last known prices |
 | portfolio-tracker | `set_holdings` | Replaces holdings map; immediately recomputes portfolio value |
-| chart-app | `get_price_chart` | Opens an interactive line chart of price history for a ticker |
 | chart-app | `get_portfolio` | Opens a live portfolio panel (doughnut chart + table); auto-updates via CacheBadger SSE |
 
 ## CacheBadger URIs used
@@ -97,7 +96,6 @@ Start a new chat and use the prompt from [`prompt.md`](./prompt.md).
 | URI | Content | Written by |
 |-----|---------|------------|
 | `default/stocks/prices/{TICKER}` | `{ price, currency }` | stock-server |
-| `default/stocks/history/{TICKER}/{timestamp}` | `{ price, currency }` | stock-server |
 | `default/portfolio/holdings` | `{ TICKER: shares, … }` | portfolio-tracker (`set_holdings`) |
 | `default/portfolio/value` | `{ total, currency, positions, computed_at }` | portfolio-tracker |
 

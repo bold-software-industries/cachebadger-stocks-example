@@ -89,11 +89,12 @@ function render(value: PortfolioValue): void {
 
   // Position table
   rowsEl.innerHTML = "";
-  for (const p of value.positions) {
+  for (const [i, p] of value.positions.entries()) {
     const pct = value.total > 0 ? ((p.value / value.total) * 100).toFixed(1) : "0.0";
+    const color = SLICE_COLORS[i % SLICE_COLORS.length];
     const tr = document.createElement("tr");
     tr.innerHTML =
-      `<td>${p.ticker}</td>` +
+      `<td><span class="ticker-cell"><span class="swatch" style="background:${color}"></span>${p.ticker}</span></td>` +
       `<td class="num">${p.shares}</td>` +
       `<td class="num">$${p.price.toFixed(2)}</td>` +
       `<td class="num">$${formatUSD(p.value)}</td>` +
@@ -123,8 +124,10 @@ function render(value: PortfolioValue): void {
         }],
       },
       options: {
-        responsive: false,
+        responsive: true,
+        maintainAspectRatio: true,
         cutout: "65%",
+        layout: { padding: 0 },
         plugins: {
           legend: { display: false },
           tooltip: {
